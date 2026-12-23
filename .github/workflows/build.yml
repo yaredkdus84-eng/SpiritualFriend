@@ -3,6 +3,8 @@ on:
   push:
     paths-ignore: ['files/**']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,8 +24,7 @@ jobs:
           cd app
           flutter pub add http url_launcher
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
-          flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SpiritualFriend
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          flutter build apk --release --split-per-abi
+      - run: gh release create "v${{ github.run_number }}" app/build/app/outputs/flutter-apk/app-*-release.apk --title "Build ${{ github.run_number }}" --notes "test"
+        env:
+          GH_TOKEN: ${{ github.token }}
