@@ -20,10 +20,15 @@ jobs:
       - run: |
           flutter create --org com.yared --project-name spiritual_friend app
           cp lib/main.dart app/lib/main.dart
+          cp icon.png app/icon.png
           rm -rf app/test
           cd app
           flutter pub add http url_launcher
+          flutter pub add dev:flutter_launcher_icons
+          printf 'flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: icon.png\n' > flutter_launcher_icons.yaml
+          dart run flutter_launcher_icons
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Spiritual Friend"/' android/app/src/main/AndroidManifest.xml
           flutter build apk --release --split-per-abi
       - run: gh release create "v${{ github.run_number }}" app/build/app/outputs/flutter-apk/app-*-release.apk --title "Build ${{ github.run_number }}" --notes "test"
         env:
