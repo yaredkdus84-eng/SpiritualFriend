@@ -29,7 +29,18 @@ jobs:
           dart run flutter_launcher_icons
           sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="[^"]*"/android:label="Spiritual Friend"/' android/app/src/main/AndroidManifest.xml
-          flutter build apk --release --split-per-abi
-      - run: gh release create "v${{ github.run_number }}" app/build/app/outputs/flutter-apk/app-*-release.apk --title "Build ${{ github.run_number }}" --notes "test"
+          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+      - name: Sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > sf.jks
+          SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
+            "$SIGNER" sign --ks sf.jks --ks-key-alias sf --ks-pass env:KEYSTORE_PASSWORD "$f"
+            "$SIGNER" verify "$f"
+          done
+      - run: gh release create "v${{ github.run_number }}" app/build/app/outputs/flutter-apk/app-*-release.apk --title "Build ${{ github.run_number }}" --notes "signed"
         env:
           GH_TOKEN: ${{ github.token }}
